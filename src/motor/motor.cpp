@@ -12,6 +12,8 @@ constexpr int kLeftIn1Channel = 0;
 constexpr int kLeftIn2Channel = 1;
 constexpr int kRightIn1Channel = 2;
 constexpr int kRightIn2Channel = 3;
+bool leftMotorReversed = false;
+bool rightMotorReversed = false;
 
 int channelForPin(int pin) {
     switch (pin) {
@@ -54,6 +56,11 @@ void initMotors() {
     attachMotorPwm(kRightIn2);
 }
 
+void setMotorInversion(bool leftReversed, bool rightReversed) {
+    leftMotorReversed = leftReversed;
+    rightMotorReversed = rightReversed;
+}
+
 // ---- CORE ----
 static void drive(int pin1, int pin2, int speed) {
     speed = constrain(speed, -255, 255);
@@ -71,6 +78,10 @@ static void drive(int pin1, int pin2, int speed) {
 }
 
 void setMotor(MotorSide side, int speed) {
+    if ((side == LEFT && leftMotorReversed) || (side == RIGHT && rightMotorReversed)) {
+        speed = -speed;
+    }
+
     if (side == LEFT) {
         drive(kLeftIn1, kLeftIn2, speed);
     } else {

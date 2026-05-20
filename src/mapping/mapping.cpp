@@ -27,6 +27,8 @@ MappingConfig config = {
     0.20f,
     false,
     false,
+    false,
+    false,
     {"leftStickX", "leftStickY", "rightStickX", "rightStickY", "leftTrigger", "rightTrigger"},
     {"A", "B", "X", "Y", "LB", "RB", "leftStickClick", "rightStickClick", "dpadUp", "dpadDown", "dpadLeft", "dpadRight", "start", "back", "guide"},
 };
@@ -171,6 +173,8 @@ void initMapping(const char* mappingJson) {
     config.smoothingAlpha = doc["filters"]["smoothingAlpha"] | config.smoothingAlpha;
     config.invertLinear = doc["invert"]["linear"] | config.invertLinear;
     config.invertAngular = doc["invert"]["angular"] | config.invertAngular;
+    config.leftMotorReversed = doc["motor"]["leftMotorReversed"] | config.leftMotorReversed;
+    config.rightMotorReversed = doc["motor"]["rightMotorReversed"] | config.rightMotorReversed;
 
     logf(INFO,
          "Mapping loaded: L=%s A=%s boost=%s stop=%s pulseBtn=%s toggleBtn=%s holdBtn=%s",
