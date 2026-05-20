@@ -7,6 +7,38 @@
 // ---- CONFIG ----
 namespace {
 using namespace HardwarePins;
+
+constexpr int kLeftIn1Channel = 0;
+constexpr int kLeftIn2Channel = 1;
+constexpr int kRightIn1Channel = 2;
+constexpr int kRightIn2Channel = 3;
+
+int channelForPin(int pin) {
+    switch (pin) {
+        case kLeftIn1: return kLeftIn1Channel;
+        case kLeftIn2: return kLeftIn2Channel;
+        case kRightIn1: return kRightIn1Channel;
+        default: return kRightIn2Channel;
+    }
+}
+
+void attachMotorPwm(int pin) {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcAttach(pin, kMotorPwmFreq, kMotorPwmResolutionBits);
+#else
+    const int channel = channelForPin(pin);
+    ledcSetup(channel, kMotorPwmFreq, kMotorPwmResolutionBits);
+    ledcAttachPin(pin, channel);
+#endif
+}
+
+void writeMotorPwm(int pin, int duty) {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcWrite(pin, duty);
+#else
+    ledcWrite(channelForPin(pin), duty);
+#endif
+}
 }
 
 // ---- INIT ----
@@ -16,10 +48,10 @@ void initMotors() {
     pinMode(kRightIn1, OUTPUT);
     pinMode(kRightIn2, OUTPUT);
 
-    ledcAttach(kLeftIn1, kMotorPwmFreq, kMotorPwmResolutionBits);
-    ledcAttach(kLeftIn2, kMotorPwmFreq, kMotorPwmResolutionBits);
-    ledcAttach(kRightIn1, kMotorPwmFreq, kMotorPwmResolutionBits);
-    ledcAttach(kRightIn2, kMotorPwmFreq, kMotorPwmResolutionBits);
+    attachMotorPwm(kLeftIn1);
+    attachMotorPwm(kLeftIn2);
+    attachMotorPwm(kRightIn1);
+    attachMotorPwm(kRightIn2);
 }
 
 // ---- CORE ----
@@ -27,14 +59,14 @@ static void drive(int pin1, int pin2, int speed) {
     speed = constrain(speed, -255, 255);
 
     if (speed > 0) {
-        ledcWrite(pin1, speed);
-        ledcWrite(pin2, 0);
+        writeMotorPwm(pin1, speed);
+        writeMotorPwm(pin2, 0);
     } else if (speed < 0) {
-        ledcWrite(pin1, 0);
-        ledcWrite(pin2, -speed);
+        writeMotorPwm(pin1, 0);
+        writeMotorPwm(pin2, -speed);
     } else {
-        ledcWrite(pin1, 0);
-        ledcWrite(pin2, 0);
+        writeMotorPwm(pin1, 0);
+        writeMotorPwm(pin2, 0);
     }
 }
 
@@ -54,10 +86,10 @@ void stopMotors() {
 
 void brakeMotors() {
     // both HIGH = brake for most H-bridges
-    ledcWrite(kLeftIn1, 255);
-    ledcWrite(kLeftIn2, 255);
-    ledcWrite(kRightIn1, 255);
-    ledcWrite(kRightIn2, 255);
+    writeMotorPwm(kLeftIn1, 255);
+    writeMotorPwm(kLeftIn2, 255);
+    writeMotorPwm(kRightIn1, 255);
+    writeMotorPwm(kRightIn2, 255);
 }
 
 void setTank(int left, int right) {
