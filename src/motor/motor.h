@@ -10,6 +10,7 @@ enum MotorSide {
 
 // Speed: -255 → +255
 void initMotors();
+void setMotorInversion(bool leftReversed, bool rightReversed);
 void setMotor(MotorSide side, int speed);
 
 // Helpers

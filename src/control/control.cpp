@@ -84,6 +84,7 @@ void initControl() {
 
     // Configure output pins from mapping config (no hardcoded pins here).
     const MappingConfig& mapCfg = getMappingConfig();
+    setMotorInversion(mapCfg.leftMotorReversed, mapCfg.rightMotorReversed);
     pinMode(mapCfg.pulsePin, OUTPUT);
     pinMode(mapCfg.togglePin, OUTPUT);
     pinMode(mapCfg.holdPin, OUTPUT);

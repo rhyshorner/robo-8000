@@ -30,6 +30,10 @@ constexpr const char* kDefaultMappingJson = R"json(
   "invert": {
     "linear": false,
     "angular": false
+  },
+  "motor": {
+    "leftMotorReversed": false,
+    "rightMotorReversed": false
   }
 }
 )json";

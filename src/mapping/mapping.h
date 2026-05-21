@@ -35,6 +35,8 @@ struct MappingConfig {
     float smoothingAlpha;
     bool invertLinear;
     bool invertAngular;
+    bool leftMotorReversed;
+    bool rightMotorReversed;
 
     // Reference lists of currently supported Xbox mapping names.
     // These are informational and can be surfaced later in config UI/docs.
