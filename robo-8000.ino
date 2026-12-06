@@ -7,25 +7,24 @@
 #include "src/system/serial_commands.h"
 #include "src/utils/log.h"
 #include "src/utils/loop_profiler.h"
-#include "src/webClient/network.h"
 #include "src/config/preferences_storage.h"
 #include "src/motor/motor.h"
 
 void setup() {
+    const bool motorsReady = initMotors();
     Serial.begin(115200);
 
     esp_reset_reason_t reason = esp_reset_reason();
     logf(INFO, "Reset reason: %d", reason);
     
     log(INFO, "System starting");
+    if (!motorsReady) log(ERROR, "Motor PWM initialization failed; drive disabled");
 
     initPreferencesStorage(); 
 
     initControl();
     initLoop();
     initSerialCommands();
-    initMotors();
-    initWebClient();
 }
 
 void loop() {

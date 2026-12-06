@@ -24,6 +24,10 @@ RawInput readInput() {
     return GamepadManager::read();
 }
 
+void resetInputControl() {
+    if (g_inputInitialized) GamepadManager::resetControl();
+}
+
 int readControllerBatteryPercent() {
     if (!g_inputInitialized) return -1;
     return GamepadManager::readBatteryPercent();

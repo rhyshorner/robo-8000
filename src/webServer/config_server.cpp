@@ -29,6 +29,7 @@ String htmlEscape(const String& in) {
             case '<': out += F("&lt;"); break;
             case '>': out += F("&gt;"); break;
             case '"': out += F("&quot;"); break;
+            case '\'': out += F("&#39;"); break;
             default: out += c; break;
         }
     }
@@ -52,9 +53,8 @@ String buildConfigPage(const String& statusMessage) {
     page += F("<label>WiFi SSID</label><input name='wifiSsid' value='");
     page += htmlEscape(cfg.wifiSsid);
     page += F("'>");
-    page += F("<label>WiFi Password</label><input type='password' name='wifiPassword' value='");
-    page += htmlEscape(cfg.wifiPassword);
-    page += F("'>");
+    page += F("<label>WiFi Password</label><input type='password' name='wifiPassword' "
+              "placeholder='Leave blank to keep the saved password'>");
     page += F("<label>API Endpoint</label><input name='apiEndpoint' value='");
     page += htmlEscape(cfg.apiEndpoint);
     page += F("'>");
@@ -73,10 +73,23 @@ void handleRoot() {
 void handleSave() {
     AppConfig cfg = loadPreferencesConfig();
     if (server.hasArg("wifiSsid")) cfg.wifiSsid = server.arg("wifiSsid");
-    if (server.hasArg("wifiPassword")) cfg.wifiPassword = server.arg("wifiPassword");
+    if (server.hasArg("wifiPassword")) {
+        const String password = server.arg("wifiPassword");
+        if (!password.isEmpty()) {
+            if (password.length() > 63) {
+                server.send(400, "text/html", buildConfigPage("WiFi password exceeds 63 bytes"));
+                return;
+            }
+            cfg.wifiPassword = password;
+        }
+    }
     if (server.hasArg("apiEndpoint")) cfg.apiEndpoint = server.arg("apiEndpoint");
     if (server.hasArg("mappingJson")) cfg.mappingJson = server.arg("mappingJson");
 
+    if (!isMappingJsonValid(cfg.mappingJson)) {
+        server.send(400, "text/html", buildConfigPage("Invalid mapping JSON or action GPIO assignments"));
+        return;
+    }
     const bool ok = savePreferencesConfig(cfg);
     const String msg = ok ? "Saved configuration to NVS" : "Save failed (check logs)";
     logf(INFO, "Web config save result: %s", ok ? "OK" : "FAIL");

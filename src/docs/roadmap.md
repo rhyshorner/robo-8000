@@ -1,5 +1,11 @@
 # 🗺️ Roadmap (Clean, Ordered, Buildable — Refined)
 
+> Historical development notes. For the current output shutdown, neutral re-arm,
+> controller report timeout, configuration and power limitations, see the
+> [README](../../README.md). The power examples and completion marks below record
+> earlier plans. Telemetry is disabled and the historical mode-transition crash
+> still needs bench verification.
+
 ## ⚙️ Phase 0 – Core System Skeleton (NEW)
 
 **Goal:** Establish a solid foundation before features
@@ -233,9 +239,9 @@ BTstack up and running at 30:AE:A4:FF:16:12
   - ESP32 GPIO → BIN1
   - ESP32 GPIO → BIN2
 - other pins
-  - VM → motor power (e.g. 3–10V)
+  - VM → motor supply. Confirm the actual module and motor ratings before choosing the supply.
   - GND → common ground with ESP32
-  - VCC → logic power (often 3.3V, ESP32 compatible)
+  - The DRV8833 IC has no separate VCC logic-supply pin. Verify the breakout pin labels and wiring against its documentation.
 - Truth Table
   - 0	0	Coast
   - 1	0	Forward

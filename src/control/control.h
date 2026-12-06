@@ -3,6 +3,7 @@
 
 void update();
 void initControl();
+void shutdownOutputs();
 
 void setInputSnapshotLoggingEnabled(bool enabled);
 bool isInputSnapshotLoggingEnabled();

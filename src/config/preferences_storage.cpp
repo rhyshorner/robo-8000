@@ -4,6 +4,7 @@
 #include <ArduinoJson.h> //ArduinoJson by Benoit Blanchon
 #include <Preferences.h>
 
+#include "hardware_pins.h"
 #include "mapping_json.h"
 #include "../utils/log.h"
 
@@ -29,14 +30,10 @@ bool isEndpointValid(const String& endpoint) {
     return endpoint.startsWith("http://") || endpoint.startsWith("https://");
 }
 
-bool isMappingJsonValid(const String& mappingJson) {
-    StaticJsonDocument<896> doc;
-    const DeserializationError err = deserializeJson(doc, mappingJson);
-    if (err) return false;
-
-    return doc["axes"].is<JsonObject>() &&
-           doc["buttons"].is<JsonObject>() &&
-           doc["filters"].is<JsonObject>();
+int readOutputPin(JsonObjectConst outputs, const char* key, int fallback) {
+    if (!outputs.containsKey(key)) return fallback;
+    const JsonVariantConst value = outputs[key];
+    return value.is<int>() ? value.as<int>() : -1;
 }
 
 bool validateOrApplyFallback(AppConfig& config) {
@@ -62,13 +59,29 @@ bool validateOrApplyFallback(AppConfig& config) {
     }
 
     if (!isMappingJsonValid(config.mappingJson)) {
-        log(WARN, "Invalid mapping JSON in NVS, using default");
+        log(WARN, "Invalid mapping JSON or action GPIOs in NVS, using default");
         config.mappingJson = defaults.mappingJson;
         allValid = false;
     }
 
     return allValid;
 }
+}
+
+bool isMappingJsonValid(const String& mappingJson) {
+    StaticJsonDocument<896> doc;
+    if (deserializeJson(doc, mappingJson) ||
+        !doc["axes"].is<JsonObject>() ||
+        !doc["buttons"].is<JsonObject>() ||
+        !doc["filters"].is<JsonObject>()) return false;
+
+    if (doc.containsKey("outputs") && !doc["outputs"].is<JsonObject>()) return false;
+    const JsonObjectConst outputs = doc["outputs"].as<JsonObjectConst>();
+    using namespace HardwarePins;
+    return areActionOutputPinsValid(
+        readOutputPin(outputs, "pulsePin", kDefaultPulsePin),
+        readOutputPin(outputs, "togglePin", kDefaultTogglePin),
+        readOutputPin(outputs, "holdPin", kDefaultHoldPin));
 }
 
 void initPreferencesStorage() {
@@ -121,6 +134,10 @@ bool savePreferencesConfig(const AppConfig& config) {
         log(ERROR, "Cannot save config, Preferences not initialized");
         return false;
     }
+    if (!isMappingJsonValid(config.mappingJson)) {
+        log(WARN, "Rejected mapping JSON or action GPIO assignments");
+        return false;
+    }
 
     AppConfig copy = config;
     validateOrApplyFallback(copy);
@@ -143,7 +160,6 @@ bool savePreferencesConfig(const AppConfig& config) {
 void logPreferencesConfig(const AppConfig& config) {
     log(INFO, "--- Active Preferences Config ---");
     logf(INFO, "wifiSsid: %s", config.wifiSsid.c_str());
-    logf(INFO, "wifiPassword: %s", config.wifiPassword.c_str());
     logf(INFO, "apiEndpoint: %s", config.apiEndpoint.c_str());
     logf(INFO, "mappingJson: %s", config.mappingJson.c_str());
     log(INFO, "--- End Preferences Config ---");

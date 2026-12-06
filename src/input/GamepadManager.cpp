@@ -4,6 +4,8 @@
 #include <Arduino.h>
 
 ControllerPtr GamepadManager::controllers[BP32_MAX_GAMEPADS] = {nullptr};
+ControllerPtr GamepadManager::activeController = nullptr;
+bool GamepadManager::waitForControllersToClear = false;
 
 float GamepadManager::clamp01(float v) {
     if (v < 0.0f) return 0.0f;
@@ -38,6 +40,10 @@ void GamepadManager::onConnectedController(ControllerPtr ctl) {
 }
 
 void GamepadManager::onDisconnectedController(ControllerPtr ctl) {
+    if (activeController == ctl) {
+        activeController = nullptr;
+        waitForControllersToClear = true;
+    }
     for (int i = 0; i < BP32_MAX_GAMEPADS; i++) {
         if (controllers[i] == ctl) {
             Serial.printf("[BP32] Disconnected idx=%d\n", i);
@@ -58,14 +64,31 @@ void GamepadManager::setup() {
     Serial.println("[BP32] Ready");
 }
 
-ControllerPtr GamepadManager::getActiveController() {
-    for (auto ctl : controllers) {
-        if (ctl && ctl->isConnected() && ctl->isGamepad()) {
-            return ctl;
-        }
+void GamepadManager::resetControl() {
+    BP32.update();  // Discard reports buffered before the transition completed.
+    activeController = nullptr;
+    waitForControllersToClear = false;
+}
+
+void GamepadManager::selectController() {
+    if (activeController && activeController->isConnected() && activeController->isGamepad()) return;
+    if (activeController) {
+        activeController = nullptr;
+        waitForControllersToClear = true;
     }
 
-    return nullptr;
+    ControllerPtr candidate = nullptr;
+    bool hasConnectedDevice = false;
+    for (auto ctl : controllers) {
+        if (!ctl || !ctl->isConnected()) continue;
+        hasConnectedDevice = true;
+        if (!ctl->isGamepad()) continue;
+        if (candidate) return;  // Ambiguous selection.
+        candidate = ctl;
+    }
+
+    if (!hasConnectedDevice) waitForControllersToClear = false;
+    if (!waitForControllersToClear) activeController = candidate;
 }
 
 RawInput GamepadManager::read() {
@@ -73,14 +96,18 @@ RawInput GamepadManager::read() {
     input.batteryPercent = -1;
 
     BP32.update();
-
-    ControllerPtr ctl = getActiveController();
+    const ControllerPtr previousController = activeController;
+    selectController();
+    ControllerPtr ctl = activeController;
 
     input.connected = (ctl != nullptr);
     input.state = input.connected ? ControllerState::Connected : ControllerState::Disconnected;
 
     if (!ctl) return input;
 
+    // hasData() is per controller and is refreshed by BP32.update().
+    // Require a subsequent report after taking ownership.
+    input.freshReport = ctl == previousController && ctl->hasData();
     input.leftStickX = normAxis(ctl->axisX());
     input.leftStickY = -normAxis(ctl->axisY());
     input.rightStickX = normAxis(ctl->axisRX());
@@ -116,8 +143,6 @@ RawInput GamepadManager::read() {
 }
 
 int GamepadManager::readBatteryPercent() {
-    BP32.update();
-    ControllerPtr ctl = getActiveController();
-    if (!ctl) return -1;
-    return ctl->battery();
+    if (!activeController) return -1;
+    return activeController->battery();
 }

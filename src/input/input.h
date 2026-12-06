@@ -43,9 +43,11 @@ struct RawInput {
     // --- Meta ---
     int batteryPercent;  // -1 when unavailable
     bool connected;
+    bool freshReport;
     ControllerState state;
 };
 
 void initInput();
 RawInput readInput();
+void resetInputControl();
 int readControllerBatteryPercent();

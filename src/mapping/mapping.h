@@ -49,6 +49,8 @@ void initMapping(const char* mappingJson);
 
 // Main translation function: RawInput -> Intent.
 Intent mapInputToIntent(const RawInput& input);
+bool isMovementNeutral(const RawInput& input);
+void resetMappingFilters();
 
 // Exposes active mapping config for modules like control output setup.
 const MappingConfig& getMappingConfig();

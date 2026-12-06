@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "../utils/log.h"
+#include "../config/hardware_pins.h"
 
 namespace {
 // Default internal mapping values.
@@ -19,9 +20,9 @@ MappingConfig config = {
     "Y",
     "X",
     "A",
-    16,
-    4,
-    5,
+    HardwarePins::kDefaultPulsePin,
+    HardwarePins::kDefaultTogglePin,
+    HardwarePins::kDefaultHoldPin,
     120,
     0.05f,
     0.20f,
@@ -40,6 +41,10 @@ float lastAngular = 0.0f;
 // Ignore tiny stick movement around center to prevent drift/jitter.
 float applyDeadzone(float value, float deadzone) {
     return (fabs(value) < deadzone) ? 0.0f : value;
+}
+
+float validFilterValue(float value, float fallback) {
+    return value >= 0.0f && value <= 1.0f ? value : fallback;
 }
 
 // First-order smoothing filter.
@@ -169,8 +174,9 @@ void initMapping(const char* mappingJson) {
     config.togglePin = doc["outputs"]["togglePin"] | config.togglePin;
     config.holdPin = doc["outputs"]["holdPin"] | config.holdPin;
     config.pulseDurationMs = doc["outputs"]["pulseDurationMs"] | config.pulseDurationMs;
-    config.deadzone = doc["filters"]["deadzone"] | config.deadzone;
-    config.smoothingAlpha = doc["filters"]["smoothingAlpha"] | config.smoothingAlpha;
+    config.deadzone = validFilterValue(doc["filters"]["deadzone"] | config.deadzone, config.deadzone);
+    config.smoothingAlpha = validFilterValue(doc["filters"]["smoothingAlpha"] | config.smoothingAlpha,
+                                             config.smoothingAlpha);
     config.invertLinear = doc["invert"]["linear"] | config.invertLinear;
     config.invertAngular = doc["invert"]["angular"] | config.invertAngular;
     config.leftMotorReversed = doc["motor"]["leftMotorReversed"] | config.leftMotorReversed;
@@ -219,17 +225,31 @@ Intent mapInputToIntent(const RawInput& input) {
         intent.pulseAction = false;
         intent.toggleAction = false;
         intent.holdAction = false;
-        lastLinear = 0.0f;
-        lastAngular = 0.0f;
     }
 
     // 6) Stop button overrides movement.
     if (intent.stop) {
         intent.linear = 0.0f;
         intent.angular = 0.0f;
+        resetMappingFilters();
     }
 
     return intent;
+}
+
+bool isMovementNeutral(const RawInput& input) {
+    const float linear = readAxisByName(input, config.linearAxis);
+    const float angular = readAxisByName(input, config.angularAxis);
+    // Require both effective zero and a centered/released physical input.
+    constexpr float kMaxNeutralMagnitude = 0.05f;
+    return fabs(linear) <= kMaxNeutralMagnitude && fabs(angular) <= kMaxNeutralMagnitude &&
+           applyDeadzone(linear, config.deadzone) == 0.0f &&
+           applyDeadzone(angular, config.deadzone) == 0.0f;
+}
+
+void resetMappingFilters() {
+    lastLinear = 0.0f;
+    lastAngular = 0.0f;
 }
 
 const MappingConfig& getMappingConfig() {

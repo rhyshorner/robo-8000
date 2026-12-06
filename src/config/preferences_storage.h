@@ -13,9 +13,10 @@ struct AppConfig {
 void initPreferencesStorage();
 AppConfig loadPreferencesConfig();
 bool savePreferencesConfig(const AppConfig& config);
+bool isMappingJsonValid(const String& mappingJson);
 
 // Safe defaults used when preferences are missing or invalid.
 AppConfig defaultAppConfig();
 
-// Debug helper: prints the full active config to Serial logs.
+// Debug helper: prints configuration with the Wi-Fi password omitted.
 void logPreferencesConfig(const AppConfig& config);

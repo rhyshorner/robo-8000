@@ -1,6 +1,7 @@
 // src/motor/motor.cpp
 #include "motor.h"
 #include <Arduino.h>
+#include <driver/gpio.h>
 
 #include "../config/hardware_pins.h"
 
@@ -14,6 +15,8 @@ constexpr int kRightIn1Channel = 2;
 constexpr int kRightIn2Channel = 3;
 bool leftMotorReversed = false;
 bool rightMotorReversed = false;
+bool motorsReady = false;
+constexpr int kMotorPins[] = {kLeftIn1, kLeftIn2, kRightIn1, kRightIn2};
 
 int channelForPin(int pin) {
     switch (pin) {
@@ -24,13 +27,26 @@ int channelForPin(int pin) {
     }
 }
 
-void attachMotorPwm(int pin) {
+void detachMotorPwm(int pin) {
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
-    ledcAttach(pin, kMotorPwmFreq, kMotorPwmResolutionBits);
+    ledcDetach(pin);
+#else
+    ledcDetachPin(pin);
+#endif
+}
+
+bool attachMotorPwm(int pin) {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    if (!ledcAttach(pin, kMotorPwmFreq, kMotorPwmResolutionBits)) return false;
+    if (ledcWrite(pin, 0)) return true;
+    detachMotorPwm(pin);
+    return false;
 #else
     const int channel = channelForPin(pin);
-    ledcSetup(channel, kMotorPwmFreq, kMotorPwmResolutionBits);
+    if (ledcSetup(channel, kMotorPwmFreq, kMotorPwmResolutionBits) == 0) return false;
+    ledcWrite(channel, 0);
     ledcAttachPin(pin, channel);
+    return true;
 #endif
 }
 
@@ -44,16 +60,35 @@ void writeMotorPwm(int pin, int duty) {
 }
 
 // ---- INIT ----
-void initMotors() {
-    pinMode(kLeftIn1, OUTPUT);
-    pinMode(kLeftIn2, OUTPUT);
-    pinMode(kRightIn1, OUTPUT);
-    pinMode(kRightIn2, OUTPUT);
+bool initMotors() {
+    for (int pin : kMotorPins) {
+        if (!GPIO_IS_VALID_OUTPUT_GPIO(pin)) return false;
+    }
+    for (int pin : kMotorPins) {
+        gpio_set_level(static_cast<gpio_num_t>(pin), 0);
+        pinMode(pin, OUTPUT);
+        digitalWrite(pin, LOW);
+    }
 
-    attachMotorPwm(kLeftIn1);
-    attachMotorPwm(kLeftIn2);
-    attachMotorPwm(kRightIn1);
-    attachMotorPwm(kRightIn2);
+    for (int pin : kMotorPins) {
+        if (attachMotorPwm(pin)) continue;
+        for (int attachedPin : kMotorPins) {
+            if (attachedPin == pin) break;
+            writeMotorPwm(attachedPin, 0);
+            detachMotorPwm(attachedPin);
+            pinMode(attachedPin, OUTPUT);
+            digitalWrite(attachedPin, LOW);
+        }
+        pinMode(pin, OUTPUT);
+        digitalWrite(pin, LOW);
+        return false;
+    }
+    motorsReady = true;
+    return true;
+}
+
+bool areMotorsReady() {
+    return motorsReady;
 }
 
 void setMotorInversion(bool leftReversed, bool rightReversed) {
@@ -78,6 +113,7 @@ static void drive(int pin1, int pin2, int speed) {
 }
 
 void setMotor(MotorSide side, int speed) {
+    if (!motorsReady) return;
     if ((side == LEFT && leftMotorReversed) || (side == RIGHT && rightMotorReversed)) {
         speed = -speed;
     }
@@ -96,6 +132,7 @@ void stopMotors() {
 }
 
 void brakeMotors() {
+    if (!motorsReady) return;
     // both HIGH = brake for most H-bridges
     writeMotorPwm(kLeftIn1, 255);
     writeMotorPwm(kLeftIn2, 255);

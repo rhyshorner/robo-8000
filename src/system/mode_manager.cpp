@@ -5,13 +5,15 @@
 #include <WiFi.h>
 
 #include "../config/preferences_storage.h"
+#include "../config/hardware_pins.h"
+#include "../control/control.h"
 #include "../input/input.h"
 #include "../utils/log.h"
 #include "../webServer/config_server.h"
 
 namespace {
-constexpr uint8_t kModeSwitchPin = 33;       // input, LOW=CONFIG HIGH=RUN (with pullup)
-constexpr uint8_t kModeLedPin = 2;           // output LED, HIGH when RUN mode
+using HardwarePins::kModeSwitchPin;
+using HardwarePins::kModeLedPin;
 constexpr unsigned long kDebounceMs = 200;
 
 Mode currentMode = CONFIG;
@@ -58,7 +60,8 @@ void startRunServices() {
         log(INFO, "RUN mode: WiFi SSID empty, station not started");
     }
 
-    log(INFO, "RUN mode: Bluetooth input active");
+    resetInputControl();
+    log(INFO, "RUN mode: waiting for a fresh neutral gamepad report");
 }
 
 void startConfigServices() {
@@ -66,12 +69,13 @@ void startConfigServices() {
     delay(500);
 
     startConfigServer();
-    log(INFO, "CONFIG mode: Bluetooth input disabled");
+    log(INFO, "CONFIG mode: drive and auxiliary updates suspended");
 }
 
 void applyMode(Mode newMode, const char* reason) {
     if (newMode == currentMode) return;
 
+    shutdownOutputs();
     if (newMode == CONFIG) {
         startConfigServices();
     } else {

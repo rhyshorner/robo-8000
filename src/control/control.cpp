@@ -1,28 +1,33 @@
 // src/control/control.cpp
 #include <Arduino.h>
+#include <driver/gpio.h>
 #include <string.h>
 
+#include "control.h"
+#include "../config/hardware_pins.h"
 #include "../system/types.h"
 #include "../input/input.h"
 #include "../mapping/mapping.h"
 #include "../config/preferences_storage.h"
 #include "../utils/log.h"
-#include "../webClient/network.h"
 #include "../motor/motor.h"
 
 RawInput input;
 Intent currentIntent;
 static ControllerState lastState = ControllerState::Disconnected;
 
-const int SEND_INTERVAL_MS = 2000;
-static unsigned long lastSend = 0;
-
 namespace {
+constexpr uint32_t kControllerTimeoutMs = 500;
+bool controlArmed = false;
+bool auxOutputsReady = false;
+uint32_t lastReportMs = 0;
+
 // Edge detection + output state memory for GPIO actions.
 bool lastPulseAction = false;
 bool lastToggleAction = false;
 bool togglePinState = false;
-unsigned long pulsePinDeactivateAtMs = 0;
+bool pulseActive = false;
+uint32_t pulseStartedMs = 0;
 bool inputSnapshotLoggingEnabled = true;
 bool buttonChangeLoggingEnabled = false;
 bool intentLoggingEnabled = false;
@@ -79,25 +84,49 @@ void initControl() {
 
     initMapping(appConfig.mappingJson.c_str());
 
-    logf(INFO, "Cnfg:SSID len=%u API=%s", appConfig.wifiSsid.length(),
-         appConfig.apiEndpoint.c_str());
-
-    // Configure output pins from mapping config (no hardcoded pins here).
     const MappingConfig& mapCfg = getMappingConfig();
     setMotorInversion(mapCfg.leftMotorReversed, mapCfg.rightMotorReversed);
-    pinMode(mapCfg.pulsePin, OUTPUT);
-    pinMode(mapCfg.togglePin, OUTPUT);
-    pinMode(mapCfg.holdPin, OUTPUT);
-    digitalWrite(mapCfg.pulsePin, LOW);
-    digitalWrite(mapCfg.togglePin, LOW);
-    digitalWrite(mapCfg.holdPin, LOW);
+    if (!HardwarePins::areActionOutputPinsValid(mapCfg.pulsePin, mapCfg.togglePin, mapCfg.holdPin) ||
+        !GPIO_IS_VALID_OUTPUT_GPIO(mapCfg.pulsePin) ||
+        !GPIO_IS_VALID_OUTPUT_GPIO(mapCfg.togglePin) ||
+        !GPIO_IS_VALID_OUTPUT_GPIO(mapCfg.holdPin)) {
+        log(ERROR, "Invalid action GPIO assignments; control disabled");
+        return;
+    }
+
+    const uint8_t actionPins[] = {mapCfg.pulsePin, mapCfg.togglePin, mapCfg.holdPin};
+    for (uint8_t pin : actionPins) {
+        gpio_set_level(static_cast<gpio_num_t>(pin), 0);
+        pinMode(pin, OUTPUT);
+        digitalWrite(pin, LOW);
+    }
+    auxOutputsReady = true;
+    shutdownOutputs();
 
     logf(INFO, "pulse=%u toggle=%u hold=%u", mapCfg.pulsePin, mapCfg.togglePin, mapCfg.holdPin);
 }
 
-void readInputs() {
-    input = readInput();
+void shutdownOutputs() {
+    stopMotors();
+    if (auxOutputsReady) {
+        const MappingConfig& mapCfg = getMappingConfig();
+        digitalWrite(mapCfg.pulsePin, LOW);
+        digitalWrite(mapCfg.togglePin, LOW);
+        digitalWrite(mapCfg.holdPin, LOW);
+    }
+    lastPulseAction = false;
+    lastToggleAction = false;
+    togglePinState = false;
+    pulseActive = false;
+    pulseStartedMs = 0;
+    currentIntent = {};
+    currentIntent.stop = true;
+    resetMappingFilters();
+    controlArmed = false;
+    lastReportMs = 0;
+}
 
+static void logInputs() {
     // Log only state transitions to avoid serial spam.
     if (input.state != lastState) {
         logf(INFO, "Controller state: %s", controllerStateToString(input.state));
@@ -140,28 +169,19 @@ void readInputs() {
     }
 }
 
-void mapToIntent() {
-    currentIntent = mapInputToIntent(input);
-}
-
-void applySafety() {
-    // Safety currently centralized in mapInputToIntent().
-    // Keeping this function in the loop preserves Phase 0 architecture shape.
-}
-
-void outputControl() {
+static void outputControl(uint32_t now) {
     const MappingConfig& mapCfg = getMappingConfig();
 
     // Pulse output: goes HIGH once on button press, then auto-LOW after duration.
     if (currentIntent.pulseAction && !lastPulseAction) {
         digitalWrite(mapCfg.pulsePin, HIGH);
-        pulsePinDeactivateAtMs = millis() + mapCfg.pulseDurationMs;
+        pulseStartedMs = now;
+        pulseActive = true;
     }
 
-    if (pulsePinDeactivateAtMs != 0 &&
-        static_cast<long>(millis() - pulsePinDeactivateAtMs) >= 0) {
+    if (pulseActive && now - pulseStartedMs >= mapCfg.pulseDurationMs) {
         digitalWrite(mapCfg.pulsePin, LOW);
-        pulsePinDeactivateAtMs = 0;
+        pulseActive = false;
     }
 
     // Toggle output: flips state only on rising edge.
@@ -185,11 +205,35 @@ void outputControl() {
     }
 }
 
+static void updateControlOutputs(uint32_t now) {
+    if (!input.connected || !areMotorsReady() || !auxOutputsReady) {
+        if (controlArmed) shutdownOutputs();
+        return;
+    }
+
+    // Check the old report time first. A report after a gap must re-arm.
+    if (controlArmed && now - lastReportMs >= kControllerTimeoutMs) {
+        shutdownOutputs();
+    }
+    if (input.freshReport) lastReportMs = now;
+
+    if (!controlArmed) {
+        if (!input.freshReport || !isMovementNeutral(input)) return;
+        const Intent neutral = mapInputToIntent(input);
+        controlArmed = !neutral.stop && !neutral.pulseAction &&
+                       !neutral.toggleAction && !neutral.holdAction;
+        return; // Keep outputs inactive on the arming tick.
+    }
+
+    currentIntent = mapInputToIntent(input);
+    outputControl(now);
+}
+
 void update() {
-    readInputs();
-    mapToIntent();
-    applySafety();
-    
+    input = readInput();
+    updateControlOutputs(millis());
+    logInputs();
+
     static int debugCounter = 0;
     debugCounter++;
 
@@ -197,30 +241,6 @@ void update() {
         logf(INFO, "Intent L: %.2f A: %.2f Conn: %d", currentIntent.linear,
              currentIntent.angular, input.connected);
     }
-
-    // API telemetry - build your payload (example)
-    // if (millis() - lastSend >= SEND_INTERVAL_MS) {
-    //     logf(INFO, "API telemetry POST");
-    //     lastSend = millis();
-    //     char payload[256];
-    //     snprintf(payload, sizeof(payload),
-    //         "{\"lx\":%.2f,\"ly\":%.2f,\"rx\":%.2f,\"ry\":%.2f,"
-    //         "\"lt\":%.2f,\"rt\":%.2f,\"bat\":%d,"
-    //         "\"A\":%d,\"B\":%d,\"X\":%d,\"Y\":%d,"
-    //         "\"linear\":%.2f,\"angular\":%.2f,\"connected\":%s}",
-    //         input.leftStickX, input.leftStickY,
-    //         input.rightStickX, input.rightStickY,
-    //         input.leftTrigger, input.rightTrigger,
-    //         input.batteryPercent,
-    //         input.A, input.B, input.X, input.Y,
-    //         currentIntent.linear, currentIntent.angular,
-    //         input.connected ? "true" : "false"
-    //     );
-
-    //     queueTelemetrySend(String(payload));
-    // }
-
-    outputControl();
 }
 
 void setInputSnapshotLoggingEnabled(bool enabled) {
