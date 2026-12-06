@@ -11,6 +11,12 @@ The six project photographs supplied for Phase 3 sit in `Docs/Portfolio/Images/`
 | [robo-8000-drivetrain.jpg](Images/robo-8000-drivetrain.jpg) | [Case study, Engineering problem](CASE_STUDY.md#engineering-problem) | Gearmotor, wheel and mounting bracket. |
 | [robo-8000-battery-motorDriver.jpg](Images/robo-8000-battery-motorDriver.jpg) | [Case study, Implementation and trade-offs](CASE_STUDY.md#implementation-and-trade-offs) | Battery pack, board and wiring in the photographed assembly. |
 
+## Photo attribution
+
+Rhys Horner confirmed rights to all six supplied photographs and granted permission to publish them in this repository and professional portfolio. The photographs are excluded from the project’s [MIT licence](../../LICENSE). Capture dates and hardware revisions are unrecorded.
+
+The [gamepad illustration](../UserGuide/USER_MANUAL.md#default-controller-layout) is an original drawing of the default control assignments.
+
 ## Additional assets when available
 
 | Asset | Proposed placement | What to record |
@@ -20,4 +26,4 @@ The six project photographs supplied for Phase 3 sit in `Docs/Portfolio/Images/`
 | Dated development photo | Case study, beside the relevant design decision | Record the photographed revision and what changed. If its date and revision are unknown, caption it as an undated view of the supplied prototype. |
 | Verified wiring and power diagram | Hardware overview | Trace the as-built connections and confirm the board and driver model. The [original README flowchart](../../README.md#firmware-architecture) and [manual diagrams](../UserGuide/USER_MANUAL.md) describe software and controls conceptually. |
 
-Record the photographer or rights holder, permission to publish, and any known hardware revision before publishing the photos. The [generic ESP32 pinout JPEG](../../src/docs/esp32-pinoput.jpeg) is excluded from the portfolio imagery. Its provenance is unverified and removal from the current tree awaits owner approval. Existing Git history can be preserved when it is removed.
+The [hardware GPIO table](../Hardware/Overview.md#gpio-assignments) records the project pin assignments.

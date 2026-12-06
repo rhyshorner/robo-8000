@@ -28,7 +28,7 @@ flowchart TD
 
 ## Get to know Robo-8000
 
-![Top view of Robo-8000 showing four wheels, the controller board, the battery and wiring](../Portfolio/Images/robo-8000-overview.jpg)
+<img src="../Portfolio/Images/robo-8000-overview.jpg" alt="Top view of Robo-8000 showing four wheels, the controller board, the battery and wiring" width="480">
 
 *Figure 1. Top view of the supplied assembly. The controller board, wiring and battery are visible. Use the table to learn each part’s role. Ask the owner to identify the switch, indicator and motor-power connection on your unit.*
 
@@ -43,9 +43,9 @@ flowchart TD
 | USB connection | Connects the board to a computer for diagnostic messages. Use a data cable. Confirm how your board is powered before connecting it. |
 | Power supply | Provides power for the electronics and motors. Confirm the actual supply and which connection isolates motor power before use. |
 
-![Close-up of the ESP32 board and nearby power electronics](../Portfolio/Images/robo-8000-esp32-powerSupply.jpg)
+<img src="../Portfolio/Images/robo-8000-esp32-powerSupply.jpg" alt="Close-up of the ESP32 board and nearby power electronics" width="480">
 
-*Figure 2. The ESP32 board and nearby power electronics. The board’s USB connector faces left in this photo. A labelled photo of the physical mode switch and status indicator can be added once their locations are confirmed.*
+*Figure 2. The ESP32 board and nearby power electronics. The board’s USB connector sits between two small buttons.*
 
 ## Choose a mode
 
@@ -132,17 +132,7 @@ To reconnect, bring the intended gamepad back in range and power it on. Use pair
 
 The diagram uses the common A, B, X, Y labels. It shows the default assignments from the firmware. Button labels can differ on other gamepads.
 
-```text
-                                          RB
-                                   boost flag only
-
-        LEFT STICK                        Y  Pulse
-             ^                            |
-          Forward                 X Toggle   B Coast
-      Turn <  o  > Turn                   |
-       left   |   right                  A  Hold
-          Backward
-```
+![Default gamepad layout showing left stick directions, Y for pulse, X for toggle, A for hold, B for coast while held, and RB as unused boost](Images/gamepad-default-controls.svg)
 
 | Control | Default action |
 | --- | --- |

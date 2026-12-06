@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="657" viewBox="0 0 520 534" role="img" aria-labelledby="title description">
+  <title id="title">Robo-8000 default gamepad controls</title>
+  <desc id="description">Left joystick up moves forward, down moves backward, and left and right turn. Y pulses, X toggles, A holds, and B coasts while held. RB is bound to boost, which has no effect.</desc>
+  <style>
+    .canvas { fill: #f4f7fa; stroke: #bdcad6; }
+    .shell { fill: #e0e9f1; stroke: #456175; }
+    .detail { fill: none; stroke: #688196; }
+    .divider { stroke: #bdcad6; }
+    .cap { fill: #15344a; stroke: #15344a; }
+    .cap-label { fill: #ffffff; font-weight: 700; }
+    .heading { fill: #102a43; font-weight: 700; }
+    .label { fill: #29465b; }
+    .direction { fill: #005a70; font-weight: 700; }
+    .arrows { fill: none; stroke: #005a70; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    text { font-family: system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #111c27; stroke: #52687a; }
+      .shell { fill: #233649; stroke: #90a8bb; }
+      .detail { stroke: #90a8bb; }
+      .divider { stroke: #52687a; }
+      .cap { fill: #d8edf7; stroke: #d8edf7; }
+      .cap-label { fill: #102a43; }
+      .heading { fill: #f0f7fc; }
+      .label { fill: #c3d5e2; }
+      .direction { fill: #92d9ec; }
+      .arrows { stroke: #92d9ec; }
+    }
+  </style>
+
+  <rect class="canvas" x="1" y="1" width="518" height="532" rx="20" stroke-width="2"/>
+  <text class="heading" x="28" y="44" font-size="26">Default gamepad controls</text>
+
+  <!-- The shell and neutral button arrangement are an original schematic. -->
+  <path class="shell" stroke-width="2.5" d="M132 133h256c40 0 64 28 75 70l27 104c7 27-9 46-33 46-17 0-27-8-38-20l-39-43H140l-39 43c-11 12-21 20-38 20-24 0-40-19-33-46l27-104c11-42 35-70 75-70z"/>
+  <path class="detail" stroke-width="2" d="M240 215h40m-32 12h24"/>
+  <rect class="cap" x="358" y="108" width="68" height="27" rx="10"/>
+  <text class="cap-label" text-anchor="middle" x="392" y="128" font-size="19">RB</text>
+  <path class="detail" stroke-width="2" d="M392 104V95"/>
+  <text class="label" text-anchor="middle" x="392" y="87" font-size="20">Boost unused</text>
+
+  <g text-anchor="middle">
+    <text class="heading" x="150" y="160" font-size="20">Left joystick</text>
+    <text class="direction" x="150" y="188" font-size="19">Forward</text>
+    <text class="direction" x="83" y="243" font-size="19">Left</text>
+    <text class="direction" x="221" y="243" font-size="19">Right</text>
+    <text class="direction" x="150" y="300" font-size="19">Backward</text>
+  </g>
+  <circle class="cap" cx="150" cy="237" r="15"/>
+  <circle class="detail" cx="150" cy="237" r="8" stroke-width="2"/>
+  <path class="arrows" d="M150 215v-17m-5 5 5-5 5 5 M150 259v17m-5-5 5 5 5-5 M128 237h-21m5-5-5 5 5 5 M172 237h21m-5-5 5 5-5 5"/>
+
+  <g class="cap">
+    <circle cx="365" cy="195" r="17"/>
+    <circle cx="329" cy="231" r="17"/>
+    <circle cx="401" cy="231" r="17"/>
+    <circle cx="365" cy="267" r="17"/>
+  </g>
+  <g class="cap-label" text-anchor="middle" font-size="21">
+    <text x="365" y="202">Y</text>
+    <text x="329" y="238">X</text>
+    <text x="401" y="238">B</text>
+    <text x="365" y="274">A</text>
+  </g>
+
+  <path class="divider" stroke-width="1.5" d="M28 371h464"/>
+  <g class="cap">
+    <circle cx="48" cy="410" r="15"/>
+    <circle cx="279" cy="410" r="15"/>
+    <circle cx="48" cy="458" r="15"/>
+    <circle cx="279" cy="458" r="15"/>
+  </g>
+  <g class="cap-label" text-anchor="middle" font-size="19">
+    <text x="48" y="417">Y</text>
+    <text x="279" y="417">B</text>
+    <text x="48" y="465">X</text>
+    <text x="279" y="465">A</text>
+  </g>
+  <g class="heading" font-size="21">
+    <text x="73" y="417">Pulse</text>
+    <text x="304" y="417">Coast while held</text>
+    <text x="73" y="465">Toggle</text>
+    <text x="304" y="465">Hold</text>
+  </g>
+  <text class="label" x="28" y="511" font-size="18">Coasting leaves the wheels free to roll.</text>
+</svg>

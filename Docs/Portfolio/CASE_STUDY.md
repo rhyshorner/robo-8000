@@ -16,7 +16,7 @@ A small two-motor robot needs to turn a gamepad input into predictable commands 
 
 **Keep settings on the device.** A small embedded web form edits network settings and mapping JSON over a local Wi-Fi AP. ESP32 Preferences stores the values in NVS, allowing bindings and polarity changes without editing the sketch. Applying the mapping at boot keeps activation predictable and requires a reboot after changes. The lightweight web interface has an open AP and uses unauthenticated HTTP. Serial diagnostics report normalized input, intent, configuration, and reset reason, which makes it possible to inspect each stage before connecting motor power. [Configuration](../Firmware/Configuration.md) · [Diagnostics](../Firmware/Diagnostics.md)
 
-![Close-up of the photographed battery pack, motor driver board and chassis wiring](Images/robo-8000-battery-motorDriver.jpg)
+<img src="Images/robo-8000-battery-motorDriver.jpg" alt="Close-up of the photographed battery pack, motor driver board and chassis wiring" width="480">
 
 *The photographed assembly shows a battery pack and motor driver board. The wiring, operating voltage and protection of the assembly remain unverified.*
 

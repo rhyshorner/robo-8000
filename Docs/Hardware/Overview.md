@@ -4,7 +4,7 @@ The source fixes the electrical signal assignments. The inventory below records 
 
 | Item | Evidence |
 | --- | --- |
-| ESP32 development board | The Arduino sketch targets ESP32. The classic ESP32 pin policy and generic board image indicate the intended board family. The exact module, board revision, and USB-to-serial bridge are unconfirmed. |
+| ESP32 development board | The Arduino sketch targets ESP32 and uses a classic ESP32 pin policy. The exact module, board revision, and USB-to-serial bridge are unconfirmed. |
 | Dual H-bridge | Project notes name **DRV8833** as current and **MX1616H** as previous. Firmware uses two logic inputs per motor. Exact module part number and historical wiring are unverified. |
 | Brushed gearmotors | Project notes list **6 V N20-style micro gearmotors** at approximately **500 RPM**. Manufacturer, part number, stall current, gearbox ratio, and speed test conditions are unknown. |
 | Mode switch and indicator | Firmware configures an active-low pulled-up switch and an active-high RUN indicator. The physical parts and wiring remain unconfirmed. |
@@ -41,4 +41,4 @@ LEDC is configured for **20 kHz, 8-bit PWM**. The brake helper has no applicatio
 
 There is no verified battery, supply voltage, or protective device specification for the assembled platform. The DRV8833 IC's 2.7–10.8 V operating range describes the IC. Confirm the breakout, motor voltage and stall current, regulation, current limit, thermal headroom, and protection separately. Separate logic and motor supplies need a common signal ground. Treat the GPIO table as firmware evidence and confirm the actual module pin labels before making connections. Physically isolate motor power during handling and configuration. [TI product information](https://www.ti.com/product/DRV8833)
 
-The [tracked ESP32 pinout JPEG](../../src/docs/esp32-pinoput.jpeg) is a generic reference of unverified provenance. The [visual checklist](../Portfolio/VISUAL_CHECKLIST.md) records the supplied photos and image attribution gaps.
+Use the [GPIO table](#gpio-assignments) as the project pin reference. The [visual checklist](../Portfolio/VISUAL_CHECKLIST.md) records the supplied photos.

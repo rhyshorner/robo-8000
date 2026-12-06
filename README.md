@@ -10,7 +10,7 @@ Read the [plain-English user manual](Docs/UserGuide/USER_MANUAL.md) to identify 
 - Read the [engineering case study](Docs/Portfolio/CASE_STUDY.md) for the design decisions and safety review.
 - Check the [verification record](Docs/Portfolio/VERIFICATION.md) and [known limitations](#safety-behaviour-and-limitations) before planning a demonstration.
 
-![Three-quarter view of the assembled Robo-8000 prototype with visible chassis wiring and wheels](Docs/Portfolio/Images/robo-8000.jpg)
+<img src="Docs/Portfolio/Images/robo-8000.jpg" alt="Three-quarter view of the assembled Robo-8000 prototype with visible chassis wiring and wheels" width="720">
 
 ## Project status
 
@@ -80,6 +80,7 @@ The CONFIG access point is open and the form uses unauthenticated HTTP. Use samp
 
 | Document | Coverage |
 | --- | --- |
+| [User manual](Docs/UserGuide/USER_MANUAL.md) | Plain-English setup, controller controls, troubleshooting, and quick reference |
 | [Architecture](Docs/Architecture/Overview.md) | Control pipeline, scheduling, modes, and output shutdown |
 | [Hardware](Docs/Hardware/Overview.md) | Inventory, pin assignments, PWM, and power limitations |
 | [Configuration](Docs/Firmware/Configuration.md) | Embedded web form, NVS, schema, and validation |
@@ -91,6 +92,6 @@ The CONFIG access point is open and the form uses unauthenticated HTTP. Use samp
 
 ## Licensing and asset provenance
 
-The repository has no approved project licence or consolidated third-party notice. An [MIT licence draft](Docs/Portfolio/MIT_LICENSE_DRAFT.md) for the original project code awaits owner approval. Bluepad32 is published under Apache 2.0, ArduinoJson under MIT, and Arduino-ESP32 publishes LGPL 2.1 terms with component-specific notices. Bluepad32 uses BTstack, which has separate terms, including licensing considerations for closed-source ESP32 use. Confirm the exact packages and applicable notices before distributing binaries. [Bluepad32](https://github.com/ricardoquesada/bluepad32#license) · [BTstack](https://github.com/bluekitchen/btstack/blob/master/LICENSE) · [ArduinoJson](https://arduinojson.org/) · [Arduino-ESP32](https://github.com/espressif/arduino-esp32/blob/master/LICENSE.md)
+The original Robo-8000 code and associated documentation are available under the [MIT licence](LICENSE), copyright 2026 Rhys Horner. The six supplied photographs are credited to rights holder Rhys Horner and used by permission in this repository and professional portfolio. Photographs are excluded from the MIT grant. [Photo attribution and placements](Docs/Portfolio/VISUAL_CHECKLIST.md#photo-attribution)
 
-The [tracked ESP32 pinout image](src/docs/esp32-pinoput.jpeg) has unverified provenance. It remains a historical reference. The firmware constants define the project assignments shown above.
+Third-party dependencies retain their own terms. Bluepad32 is published under Apache 2.0, ArduinoJson under MIT, and Arduino-ESP32 under LGPL 2.1 with component-specific notices. BTstack has separate terms, including licensing considerations for closed-source ESP32 use. Confirm the exact packages and applicable notices before distributing binaries. [Bluepad32](https://github.com/ricardoquesada/bluepad32#license) · [BTstack](https://github.com/bluekitchen/btstack/blob/master/LICENSE) · [ArduinoJson](https://arduinojson.org/) · [Arduino-ESP32](https://github.com/espressif/arduino-esp32/blob/master/LICENSE.md)
